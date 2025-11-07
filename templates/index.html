@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dataset Shape Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            font-size: 32px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .steps-container {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .step {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            opacity: 0.5;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .step.active {
+            opacity: 1;
+            pointer-events: all;
+            animation: slideIn 0.5s ease;
+        }
+
+        .step.completed {
+            opacity: 1;
+            border-left: 5px solid #28a745;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .step-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+
+        .step-number {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .step.completed .step-number {
+            background: #28a745;
+        }
+
+        .step-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .step-content {
+            padding-left: 60px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f8f9ff;
+        }
+
+        .upload-area.dragover {
+            background: #f0f0ff;
+            border-color: #764ba2;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .upload-label {
+            cursor: pointer;
+            color: #667eea;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .file-icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            margin-top: 15px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-box {
+            background: #f8f9ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .result-box h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #764ba2;
+        }
+
+        .columns-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .column-item {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 14px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        table th {
+            background: #667eea;
+            color: white;
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        table tr:hover {
+            background: #f8f9ff;
+        }
+
+        table tr:nth-child(even) {
+            background: #fafafa;
+        }
+
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 15px;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            color: #666;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+
+        .checkmark {
+            color: #28a745;
+            font-size: 24px;
+            margin-left: auto;
+        }
+
+        .checkbox-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .checkbox-label:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .checkbox-label input[type="checkbox"]:checked + span {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .radio-label {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .radio-label:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .radio-label input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            margin-right: 10px;
+            cursor: pointer;
+            accent-color: #667eea;
+        }
+
+        .radio-label input[type="radio"]:checked {
+            accent-color: #667eea;
+        }
+
+        .radio-label:has(input[type="radio"]:checked) {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .radio-label span {
+            font-weight: 500;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Dataset Analysis - Step by Step</h1>
+        
+        <div class="steps-container">
+            <!-- Step 1: Upload Dataset -->
+            <div class="step active" id="step1">
+                <div class="step-header">
+                    <div class="step-number">1</div>
+                    <div class="step-title">Upload Your Dataset</div>
+                    <span class="checkmark" id="check1" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="file-icon">📁</div>
+                        <label for="fileInput" class="upload-label">
+                            Click to upload or drag and drop
+                        </label>
+                        <p style="color: #999; margin-top: 10px; font-size: 14px;">
+                            Supports CSV and Excel files
+                        </p>
+                        <input type="file" id="fileInput" accept=".csv,.xlsx,.xls">
+                        <div class="file-name" id="fileName"></div>
+                    </div>
+                    <button id="uploadBtn" disabled>Upload Dataset</button>
+                    <div id="message"></div>
+                </div>
+            </div>
+
+            <!-- Step 2: View Shape -->
+            <div class="step" id="step2">
+                <div class="step-header">
+                    <div class="step-number">2</div>
+                    <div class="step-title">View Dataset Shape</div>
+                    <span class="checkmark" id="check2" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        See the dimensions of your dataset (rows × columns)
+                    </p>
+                    <button id="viewShapeBtn">View Shape</button>
+                    <div class="result-box" id="shapeResult" style="display: none;">
+                        <h3>Shape Information</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="info-label">Shape</div>
+                                <div class="info-value" id="resultShape">-</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Total Rows</div>
+                                <div class="info-value" id="resultRows">-</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Total Columns</div>
+                                <div class="info-value" id="resultColumns">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: View Columns -->
+            <div class="step" id="step3">
+                <div class="step-header">
+                    <div class="step-number">3</div>
+                    <div class="step-title">Identify Dataset Columns</div>
+                    <span class="checkmark" id="check3" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        View all column names in your dataset
+                    </p>
+                    <button id="viewColumnsBtn">View Columns</button>
+                    <div class="result-box" id="columnsResult" style="display: none;">
+                        <h3>Columns (<span id="totalColumns">0</span> total)</h3>
+                        <div class="columns-grid" id="columnsList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4: View Head -->
+            <div class="step" id="step4">
+                <div class="step-header">
+                    <div class="step-number">4</div>
+                    <div class="step-title">View First Rows (Head)</div>
+                    <span class="checkmark" id="check4" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Preview the first 5 rows of your dataset
+                    </p>
+                    <button id="viewHeadBtn">View Head</button>
+                    <div class="result-box" id="headResult" style="display: none;">
+                        <h3>First <span id="rowsShown">5</span> Rows</h3>
+                        <div class="table-container" id="headTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5: Convert Case -->
+            <div class="step" id="step5">
+                <div class="step-header">
+                    <div class="step-number">5</div>
+                    <div class="step-title">Convert Column Case</div>
+                    <span class="checkmark" id="check5" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Select columns and convert their text to uppercase or lowercase
+                    </p>
+                    
+                    <div class="result-box">
+                        <h3>Select Columns to Convert</h3>
+                        <div id="columnCheckboxes" class="checkbox-container"></div>
+                        
+                        <div style="margin-top: 20px;">
+                            <label style="display: block; margin-bottom: 10px; color: #333; font-weight: 600;">
+                                Conversion Type:
+                            </label>
+                            <div style="display: flex; gap: 15px;">
+                                <label class="radio-label">
+                                    <input type="radio" name="caseType" value="lower" checked>
+                                    <span>Lowercase</span>
+                                </label>
+                                <label class="radio-label">
+                                    <input type="radio" name="caseType" value="upper">
+                                    <span>Uppercase</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="convertCaseBtn">Convert Selected Columns</button>
+                    
+                    <div class="result-box" id="convertResult" style="display: none;">
+                        <h3>Conversion Result</h3>
+                        <div id="convertMessage" class="message success" style="margin-top: 0;"></div>
+                        <h4 style="margin-top: 20px; color: #667eea;">Preview (First 5 rows):</h4>
+                        <div class="table-container" id="convertedTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 6: Remove Punctuation -->
+            <div class="step" id="step6">
+                <div class="step-header">
+                    <div class="step-number">6</div>
+                    <div class="step-title">Remove Punctuation</div>
+                    <span class="checkmark" id="check6" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Remove all punctuation marks from selected text columns
+                    </p>
+                    
+                    <div class="result-box">
+                        <h3>Select Columns to Clean</h3>
+                        <div id="punctuationCheckboxes" class="checkbox-container"></div>
+                    </div>
+
+                    <button id="removePunctuationBtn">Remove Punctuation</button>
+                    
+                    <div class="result-box" id="punctuationResult" style="display: none;">
+                        <h3>Punctuation Removal Result</h3>
+                        <div id="punctuationMessage" class="message success" style="margin-top: 0;"></div>
+                        <h4 style="margin-top: 20px; color: #667eea;">Preview (First 5 rows):</h4>
+                        <div class="table-container" id="punctuationTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 7: Clean Text (Remove Digits, Special Chars, Links) -->
+            <div class="step" id="step7">
+                <div class="step-header">
+                    <div class="step-number">7</div>
+                    <div class="step-title">Advanced Text Cleaning</div>
+                    <span class="checkmark" id="check7" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Remove digits, special characters, and URLs/links from selected columns
+                    </p>
+                    
+                    <div class="result-box">
+                        <h3>Select Columns to Clean</h3>
+                        <div id="cleanTextCheckboxes" class="checkbox-container"></div>
+                        
+                        <div style="margin-top: 20px;">
+                            <label style="display: block; margin-bottom: 10px; color: #333; font-weight: 600;">
+                                Select what to remove:
+                            </label>
+                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                                <label class="checkbox-label" style="border: 2px solid #667eea;">
+                                    <input type="checkbox" name="cleanOption" value="digits" id="removeDigits">
+                                    <span>Remove Digits (0-9)</span>
+                                </label>
+                                <label class="checkbox-label" style="border: 2px solid #667eea;">
+                                    <input type="checkbox" name="cleanOption" value="special" id="removeSpecial">
+                                    <span>Remove Special Characters (@, #, $, %, etc.)</span>
+                                </label>
+                                <label class="checkbox-label" style="border: 2px solid #667eea;">
+                                    <input type="checkbox" name="cleanOption" value="links" id="removeLinks">
+                                    <span>Remove URLs/Links (http://, www., etc.)</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button id="cleanTextBtn">Clean Selected Columns</button>
+                    
+                    <div class="result-box" id="cleanTextResult" style="display: none;">
+                        <h3>Text Cleaning Result</h3>
+                        <div id="cleanTextMessage" class="message success" style="margin-top: 0;"></div>
+                        <h4 style="margin-top: 20px; color: #667eea;">Preview (First 5 rows):</h4>
+                        <div class="table-container" id="cleanTextTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 8: Tokenization -->
+            <div class="step" id="step8">
+                <div class="step-header">
+                    <div class="step-number">8</div>
+                    <div class="step-title">Tokenization</div>
+                    <span class="checkmark" id="check8" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Split text into individual words (tokens) for NLP processing
+                    </p>
+                    
+                    <div class="result-box">
+                        <h3>Select Columns to Tokenize</h3>
+                        <div id="tokenizeCheckboxes" class="checkbox-container"></div>
+                    </div>
+
+                    <button id="tokenizeBtn">Tokenize Selected Columns</button>
+                    
+                    <div class="result-box" id="tokenizeResult" style="display: none;">
+                        <h3>Tokenization Result</h3>
+                        <div id="tokenizeMessage" class="message success" style="margin-top: 0;"></div>
+                        <h4 style="margin-top: 20px; color: #667eea;">Preview (First 5 rows):</h4>
+                        <div class="table-container" id="tokenizeTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 9: Stop Word Removal -->
+            <div class="step" id="step9">
+                <div class="step-header">
+                    <div class="step-number">9</div>
+                    <div class="step-title">Stop Word Removal</div>
+                    <span class="checkmark" id="check9" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Remove common words that don't contribute meaning (e.g., and, the, is, of, on, at, to)
+                    </p>
+                    
+                    <div class="result-box">
+                        <h3>Select Columns to Process</h3>
+                        <div id="stopwordsCheckboxes" class="checkbox-container"></div>
+                        
+                        <div style="margin-top: 15px; padding: 15px; background: #f8f9ff; border-radius: 8px;">
+                            <p style="font-size: 14px; color: #666; margin: 0;">
+                                <strong>Example:</strong><br>
+                                <span style="color: #999;">Before:</span> ["this", "is", "a", "good", "movie", "with", "good", "acting"]<br>
+                                <span style="color: #28a745;">After:</span> ["good", "movie", "good", "acting"]
+                            </p>
+                        </div>
+                    </div>
+
+                    <button id="stopwordsBtn">Remove Stop Words</button>
+                    
+                    <div class="result-box" id="stopwordsResult" style="display: none;">
+                        <h3>Stop Word Removal Result</h3>
+                        <div id="stopwordsMessage" class="message success" style="margin-top: 0;"></div>
+                        <h4 style="margin-top: 20px; color: #667eea;">Preview (First 5 rows):</h4>
+                        <div class="table-container" id="stopwordsTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 10: Stemming -->
+            <div class="step" id="step10">
+                <div class="step-header">
+                    <div class="step-number">10</div>
+                    <div class="step-title">Stemming</div>
+                    <span class="checkmark" id="check10" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Reduce words to their root form using Porter Stemmer algorithm
+                    </p>
+                    
+                    <div class="result-box">
+                        <h3>Select Columns to Stem</h3>
+                        <div id="stemmingCheckboxes" class="checkbox-container"></div>
+                        
+                        <div style="margin-top: 15px; padding: 15px; background: #f8f9ff; border-radius: 8px;">
+                            <p style="font-size: 14px; color: #666; margin: 0;">
+                                <strong>Examples:</strong><br>
+                                <span style="color: #999;">•</span> "playing", "played", "plays" → "play"<br>
+                                <span style="color: #999;">•</span> "acting", "actor" → "act"<br>
+                                <span style="color: #999;">•</span> "wonderful", "wonderfully" → "wonder"
+                            </p>
+                        </div>
+                    </div>
+
+                    <button id="stemmingBtn">Apply Stemming</button>
+                    
+                    <div class="result-box" id="stemmingResult" style="display: none;">
+                        <h3>Stemming Result</h3>
+                        <div id="stemmingMessage" class="message success" style="margin-top: 0;"></div>
+                        <h4 style="margin-top: 20px; color: #667eea;">Preview (First 5 rows):</h4>
+                        <div class="table-container" id="stemmingTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 11: Lemmatization -->
+            <div class="step" id="step11">
+                <div class="step-header">
+                    <div class="step-number">11</div>
+                    <div class="step-title">Lemmatization (Better than Stemming)</div>
+                    <span class="checkmark" id="check11" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Convert words to their meaningful dictionary form (lemma) - more accurate than stemming
+                    </p>
+                    
+                    <div class="result-box">
+                        <h3>Select Columns to Lemmatize</h3>
+                        <div id="lemmatizationCheckboxes" class="checkbox-container"></div>
+                        
+                        <div style="margin-top: 15px; padding: 15px; background: #f8f9ff; border-radius: 8px;">
+                            <p style="font-size: 14px; color: #666; margin: 0;">
+                                <strong>Examples:</strong><br>
+                                <span style="color: #999;">•</span> "better" → "good" (not "bett")<br>
+                                <span style="color: #999;">•</span> "mice" → "mouse" (not "mice")<br>
+                                <span style="color: #999;">•</span> "was", "were" → "be"<br>
+                                <span style="color: #999;">•</span> "children" → "child"
+                            </p>
+                        </div>
+                    </div>
+
+                    <button id="lemmatizationBtn">Apply Lemmatization</button>
+                    
+                    <div class="result-box" id="lemmatizationResult" style="display: none;">
+                        <h3>Lemmatization Result</h3>
+                        <div id="lemmatizationMessage" class="message success" style="margin-top: 0;"></div>
+                        <h4 style="margin-top: 20px; color: #667eea;">Preview (First 5 rows):</h4>
+                        <div class="table-container" id="lemmatizationTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 12: Handling Negation -->
+            <div class="step" id="step12">
+                <div class="step-header">
+                    <div class="step-number">12</div>
+                    <div class="step-title">Handling Negation (Important for Sentiment)</div>
+                    <span class="checkmark" id="check12" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Preserve negation meaning by combining negation words with following words (crucial for sentiment analysis)
+                    </p>
+                    
+                    <div class="result-box">
+                        <h3>Select Columns to Process</h3>
+                        <div id="negationCheckboxes" class="checkbox-container"></div>
+                        
+                        <div style="margin-top: 15px; padding: 15px; background: #fff3cd; border-radius: 8px; border-left: 4px solid #ffc107;">
+                            <p style="font-size: 14px; color: #856404; margin: 0;">
+                                <strong>⚠️ Important for Sentiment Analysis!</strong><br><br>
+                                <strong>Examples:</strong><br>
+                                <span style="color: #666;">•</span> ["not", "good"] → ["not_good"]<br>
+                                <span style="color: #666;">•</span> ["never", "liked", "it"] → ["never_liked", "it"]<br>
+                                <span style="color: #666;">•</span> ["no", "problem"] → ["no_problem"]<br>
+                                <span style="color: #666;">•</span> ["cannot", "recommend"] → ["cannot_recommend"]
+                            </p>
+                        </div>
+                    </div>
+
+                    <button id="negationBtn">Handle Negation</button>
+                    
+                    <div class="result-box" id="negationResult" style="display: none;">
+                        <h3>Negation Handling Result</h3>
+                        <div id="negationMessage" class="message success" style="margin-top: 0;"></div>
+                        <h4 style="margin-top: 20px; color: #667eea;">Preview (First 5 rows):</h4>
+                        <div class="table-container" id="negationTable"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 13: Remove Repeated Characters -->
+            <div class="step" id="step13">
+                <div class="step-header">
+                    <div class="step-number">13</div>
+                    <div class="step-title">Remove Repeated Characters (Social Media Text)</div>
+                    <span class="checkmark" id="check13" style="display: none;">✓</span>
+                </div>
+                <div class="step-content">
+                    <p style="color: #666; margin-bottom: 15px;">
+                        Remove excessive repeated characters commonly found in social media text
+                    </p>
+                    
+                    <div class="result-box">
+                        <h3>Select Columns to Process</h3>
+                        <div id="repeatedCharsCheckboxes" class="checkbox-container"></div>
+                        
+                        <div style="margin-top: 15px;">
+                            <label for="maxRepeats" style="font-weight: 600; color: #333; display: block; margin-bottom: 5px;">
+                                Maximum Repeated Characters:
+                            </label>
+                            <select id="maxRepeats" style="padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; width: 200px;">
+                                <option value="1">1 (minimum)</option>
+                                <option value="2" selected>2 (recommended)</option>
+                                <option value="3">3</option>
+                            </select>
+                        </div>
+                        
+                        <div style="margin-top: 15px; padding: 15px; background: #e3f2fd; border-radius: 8px; border-left: 4px solid #2196f3;">
+                            <p style="font-size: 14px; color: #0d47a1; margin: 0;">
+                                <strong>📱 Social Media Text Cleaning</strong><br><br>
+                                <strong>Examples (max = 2):</strong><br>
+                                <span style="color: #666;">•</span> "sooooo happy" → "soo happy"<br>
+                                <span style="color: #666;">•</span> "yesssss" → "yess"<br>
+                                <span style="color: #666;">•</span> "loveeeee it" → "lovee it"<br>
+                                <span style="color: #666;">•</span> "hahahahaha" → "haha"
+                            </p>
+                        </div>
+                    </div>
+
+                    <button id="repeatedCharsBtn">Remove Repeated Characters</button>
+                    
+                    <div class="result-box" id="repeatedCharsResult" style="display: none;">
+                        <h3>Repeated Characters Removal Result</h3>
+                        <div id="repeatedCharsMessage" class="message success" style="margin-top: 0;"></div>
+                        <h4 style="margin-top: 20px; color: #667eea;">Preview (First 5 rows):</h4>
+                        <div class="table-container" id="repeatedCharsTable"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const viewShapeBtn = document.getElementById('viewShapeBtn');
+        const viewColumnsBtn = document.getElementById('viewColumnsBtn');
+        const viewHeadBtn = document.getElementById('viewHeadBtn');
+        const convertCaseBtn = document.getElementById('convertCaseBtn');
+        const removePunctuationBtn = document.getElementById('removePunctuationBtn');
+        const cleanTextBtn = document.getElementById('cleanTextBtn');
+        const tokenizeBtn = document.getElementById('tokenizeBtn');
+        const stopwordsBtn = document.getElementById('stopwordsBtn');
+        const stemmingBtn = document.getElementById('stemmingBtn');
+        const lemmatizationBtn = document.getElementById('lemmatizationBtn');
+        const negationBtn = document.getElementById('negationBtn');
+        const repeatedCharsBtn = document.getElementById('repeatedCharsBtn');
+        const messageDiv = document.getElementById('message');
+        const fileNameDiv = document.getElementById('fileName');
+
+        let selectedFile = null;
+        let availableColumns = [];
+
+        // Load CSV from localStorage on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadCSVFromLocalStorage();
+        });
+
+        // Save CSV to localStorage
+        function saveCSVToLocalStorage(filename, fileContent) {
+            localStorage.setItem('uploadedCSV', JSON.stringify({
+                filename: filename,
+                content: fileContent,
+                uploadDate: new Date().toISOString()
+            }));
+        }
+
+        // Load and re-upload CSV from localStorage
+        async function loadCSVFromLocalStorage() {
+            const savedCSV = localStorage.getItem('uploadedCSV');
+            if (!savedCSV) return;
+
+            try {
+                const csvData = JSON.parse(savedCSV);
+                fileNameDiv.textContent = `Loaded from storage: ${csvData.filename}`;
+                
+                // Convert base64 back to file and re-upload
+                const byteString = atob(csvData.content);
+                const arrayBuffer = new ArrayBuffer(byteString.length);
+                const uint8Array = new Uint8Array(arrayBuffer);
+                for (let i = 0; i < byteString.length; i++) {
+                    uint8Array[i] = byteString.charCodeAt(i);
+                }
+                const blob = new Blob([uint8Array], { type: 'text/csv' });
+                const file = new File([blob], csvData.filename, { type: 'text/csv' });
+                
+                // Auto-upload the file
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (response.ok) {
+                    messageDiv.innerHTML = `<div class="message success">Restored: ${data.message}</div>`;
+                    document.getElementById('step1').classList.add('completed');
+                    document.getElementById('check1').style.display = 'block';
+                    document.getElementById('step2').classList.add('active');
+                }
+            } catch (error) {
+                console.error('Error loading CSV from localStorage:', error);
+                localStorage.removeItem('uploadedCSV');
+            }
+        }
+
+        // Clear localStorage
+        function clearLocalStorage() {
+            localStorage.removeItem('uploadedCSV');
+        }
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            selectedFile = e.target.files[0];
+            if (selectedFile) {
+                fileNameDiv.textContent = `Selected: ${selectedFile.name}`;
+                uploadBtn.disabled = false;
+            }
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                selectedFile = files[0];
+                fileInput.files = files;
+                fileNameDiv.textContent = `Selected: ${selectedFile.name}`;
+                uploadBtn.disabled = false;
+            }
+        });
+
+        // Upload button click
+        uploadBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Uploading...';
+            messageDiv.innerHTML = '';
+
+            try {
+                // Read file content and save to localStorage
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const base64Content = btoa(e.target.result);
+                    saveCSVToLocalStorage(selectedFile.name, base64Content);
+                };
+                reader.readAsBinaryString(selectedFile);
+
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    messageDiv.innerHTML = `<div class="message success">${data.message}</div>`;
+                    
+                    // Mark step 1 as completed
+                    document.getElementById('step1').classList.add('completed');
+                    document.getElementById('check1').style.display = 'block';
+                    
+                    // Activate step 2
+                    document.getElementById('step2').classList.add('active');
+                    
+                    // Scroll to step 2
+                    setTimeout(() => {
+                        document.getElementById('step2').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                } else {
+                    messageDiv.innerHTML = `<div class="message error">${data.error}</div>`;
+                }
+            } catch (error) {
+                messageDiv.innerHTML = `<div class="message error">Error uploading file: ${error.message}</div>`;
+            } finally {
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Upload Dataset';
+            }
+        });
+
+        // View shape button click
+        viewShapeBtn.addEventListener('click', async () => {
+            viewShapeBtn.disabled = true;
+            viewShapeBtn.textContent = 'Loading...';
+
+            try {
+                const response = await fetch('/view_shape');
+                const data = await response.json();
+
+                if (response.ok) {
+                    const shapeText = `(${data.shape[0]}, ${data.shape[1]})`;
+                    document.getElementById('resultShape').textContent = shapeText;
+                    document.getElementById('resultRows').textContent = data.rows.toLocaleString();
+                    document.getElementById('resultColumns').textContent = data.columns;
+                    document.getElementById('shapeResult').style.display = 'block';
+                    
+                    // Mark step 2 as completed
+                    document.getElementById('step2').classList.add('completed');
+                    document.getElementById('check2').style.display = 'block';
+                    
+                    // Activate step 3
+                    document.getElementById('step3').classList.add('active');
+                    
+                    // Scroll to step 3
+                    setTimeout(() => {
+                        document.getElementById('step3').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                }
+            } catch (error) {
+                alert('Error fetching shape: ' + error.message);
+            } finally {
+                viewShapeBtn.disabled = false;
+                viewShapeBtn.textContent = 'View Shape';
+            }
+        });
+
+        // View columns button click
+        viewColumnsBtn.addEventListener('click', async () => {
+            viewColumnsBtn.disabled = true;
+            viewColumnsBtn.textContent = 'Loading...';
+
+            try {
+                const response = await fetch('/view_columns');
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('totalColumns').textContent = data.total_columns;
+                    
+                    const columnsList = document.getElementById('columnsList');
+                    columnsList.innerHTML = data.columns.map(col => 
+                        `<div class="column-item">${col}</div>`
+                    ).join('');
+                    
+                    document.getElementById('columnsResult').style.display = 'block';
+                    
+                    // Store columns for step 5
+                    availableColumns = data.columns;
+                    
+                    // Mark step 3 as completed
+                    document.getElementById('step3').classList.add('completed');
+                    document.getElementById('check3').style.display = 'block';
+                    
+                    // Activate step 4
+                    document.getElementById('step4').classList.add('active');
+                    
+                    // Scroll to step 4
+                    setTimeout(() => {
+                        document.getElementById('step4').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                }
+            } catch (error) {
+                alert('Error fetching columns: ' + error.message);
+            } finally {
+                viewColumnsBtn.disabled = false;
+                viewColumnsBtn.textContent = 'View Columns';
+            }
+        });
+
+        // View head button click
+        viewHeadBtn.addEventListener('click', async () => {
+            viewHeadBtn.disabled = true;
+            viewHeadBtn.textContent = 'Loading...';
+
+            try {
+                const response = await fetch('/view_head?n=5');
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('rowsShown').textContent = data.rows_shown;
+                    
+                    const headTable = document.getElementById('headTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers
+                        data.columns.forEach(col => {
+                            tableHTML += `<th>${col}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                const value = row[col] !== null && row[col] !== undefined ? row[col] : 'NaN';
+                                tableHTML += `<td>${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        headTable.innerHTML = tableHTML;
+                    } else {
+                        tableHTML = '<p>No data to display</p>';
+                        headTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('headResult').style.display = 'block';
+                    
+                    // Mark step 4 as completed
+                    document.getElementById('step4').classList.add('completed');
+                    document.getElementById('check4').style.display = 'block';
+                    
+                    // Activate step 5 and populate column checkboxes
+                    document.getElementById('step5').classList.add('active');
+                    populateColumnCheckboxes();
+                    
+                    // Scroll to step 5
+                    setTimeout(() => {
+                        document.getElementById('step5').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                }
+            } catch (error) {
+                alert('Error fetching head: ' + error.message);
+            } finally {
+                viewHeadBtn.disabled = false;
+                viewHeadBtn.textContent = 'View Head';
+            }
+        });
+
+        // Populate column checkboxes for step 5
+        function populateColumnCheckboxes() {
+            const container = document.getElementById('columnCheckboxes');
+            container.innerHTML = availableColumns.map((col, index) => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="column" value="${col}" id="col_${index}">
+                    <span>${col}</span>
+                </label>
+            `).join('');
+        }
+
+        // Convert case button click
+        convertCaseBtn.addEventListener('click', async () => {
+            const selectedColumns = Array.from(document.querySelectorAll('input[name="column"]:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedColumns.length === 0) {
+                alert('Please select at least one column to convert');
+                return;
+            }
+
+            const caseType = document.querySelector('input[name="caseType"]:checked').value;
+
+            convertCaseBtn.disabled = true;
+            convertCaseBtn.textContent = 'Converting...';
+
+            try {
+                const response = await fetch('/convert_case', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        columns: selectedColumns,
+                        case_type: caseType
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('convertMessage').textContent = data.message;
+                    
+                    const convertedTable = document.getElementById('convertedTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers with highlighting for converted columns
+                        data.columns.forEach(col => {
+                            const isConverted = data.converted_columns.includes(col);
+                            const style = isConverted ? 'background: #28a745;' : '';
+                            tableHTML += `<th style="${style}">${col}${isConverted ? ' ✓' : ''}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                const value = row[col] !== null && row[col] !== undefined ? row[col] : 'NaN';
+                                const isConverted = data.converted_columns.includes(col);
+                                const style = isConverted ? 'font-weight: 600; color: #28a745;' : '';
+                                tableHTML += `<td style="${style}">${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        convertedTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('convertResult').style.display = 'block';
+                    
+                    // Mark step 5 as completed
+                    document.getElementById('step5').classList.add('completed');
+                    document.getElementById('check5').style.display = 'block';
+                    
+                    // Activate step 6 and populate column checkboxes
+                    document.getElementById('step6').classList.add('active');
+                    populatePunctuationCheckboxes();
+                    
+                    // Scroll to step 6
+                    setTimeout(() => {
+                        document.getElementById('step6').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Error converting case: ' + error.message);
+            } finally {
+                convertCaseBtn.disabled = false;
+                convertCaseBtn.textContent = 'Convert Selected Columns';
+            }
+        });
+
+        // Populate column checkboxes for punctuation removal
+        function populatePunctuationCheckboxes() {
+            const container = document.getElementById('punctuationCheckboxes');
+            container.innerHTML = availableColumns.map((col, index) => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="punctuation_column" value="${col}" id="punct_col_${index}">
+                    <span>${col}</span>
+                </label>
+            `).join('');
+        }
+
+        // Remove punctuation button click
+        removePunctuationBtn.addEventListener('click', async () => {
+            const selectedColumns = Array.from(document.querySelectorAll('input[name="punctuation_column"]:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedColumns.length === 0) {
+                alert('Please select at least one column to process');
+                return;
+            }
+
+            removePunctuationBtn.disabled = true;
+            removePunctuationBtn.textContent = 'Removing Punctuation...';
+
+            try {
+                const response = await fetch('/remove_punctuation', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        columns: selectedColumns
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('punctuationMessage').textContent = data.message;
+                    
+                    const punctuationTable = document.getElementById('punctuationTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers with highlighting for processed columns
+                        data.columns.forEach(col => {
+                            const isProcessed = data.processed_columns.includes(col);
+                            const style = isProcessed ? 'background: #28a745;' : '';
+                            tableHTML += `<th style="${style}">${col}${isProcessed ? ' ✓' : ''}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                const value = row[col] !== null && row[col] !== undefined ? row[col] : 'NaN';
+                                const isProcessed = data.processed_columns.includes(col);
+                                const style = isProcessed ? 'font-weight: 600; color: #28a745;' : '';
+                                tableHTML += `<td style="${style}">${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        punctuationTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('punctuationResult').style.display = 'block';
+                    
+                    // Mark step 6 as completed
+                    document.getElementById('step6').classList.add('completed');
+                    document.getElementById('check6').style.display = 'block';
+                    
+                    // Activate step 7 and populate column checkboxes
+                    document.getElementById('step7').classList.add('active');
+                    populateCleanTextCheckboxes();
+                    
+                    // Scroll to step 7
+                    setTimeout(() => {
+                        document.getElementById('step7').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Error removing punctuation: ' + error.message);
+            } finally {
+                removePunctuationBtn.disabled = false;
+                removePunctuationBtn.textContent = 'Remove Punctuation';
+            }
+        });
+
+        // Populate column checkboxes for text cleaning
+        function populateCleanTextCheckboxes() {
+            const container = document.getElementById('cleanTextCheckboxes');
+            container.innerHTML = availableColumns.map((col, index) => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="clean_text_column" value="${col}" id="clean_col_${index}">
+                    <span>${col}</span>
+                </label>
+            `).join('');
+        }
+
+        // Clean text button click
+        cleanTextBtn.addEventListener('click', async () => {
+            const selectedColumns = Array.from(document.querySelectorAll('input[name="clean_text_column"]:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedColumns.length === 0) {
+                alert('Please select at least one column to clean');
+                return;
+            }
+
+            const removeDigits = document.getElementById('removeDigits').checked;
+            const removeSpecial = document.getElementById('removeSpecial').checked;
+            const removeLinks = document.getElementById('removeLinks').checked;
+
+            if (!removeDigits && !removeSpecial && !removeLinks) {
+                alert('Please select at least one cleaning option');
+                return;
+            }
+
+            cleanTextBtn.disabled = true;
+            cleanTextBtn.textContent = 'Cleaning Text...';
+
+            try {
+                const response = await fetch('/clean_text', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        columns: selectedColumns,
+                        remove_digits: removeDigits,
+                        remove_special: removeSpecial,
+                        remove_links: removeLinks
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('cleanTextMessage').textContent = data.message;
+                    
+                    const cleanTextTable = document.getElementById('cleanTextTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers with highlighting for processed columns
+                        data.columns.forEach(col => {
+                            const isProcessed = data.processed_columns.includes(col);
+                            const style = isProcessed ? 'background: #28a745;' : '';
+                            tableHTML += `<th style="${style}">${col}${isProcessed ? ' ✓' : ''}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                const value = row[col] !== null && row[col] !== undefined ? row[col] : 'NaN';
+                                const isProcessed = data.processed_columns.includes(col);
+                                const style = isProcessed ? 'font-weight: 600; color: #28a745;' : '';
+                                tableHTML += `<td style="${style}">${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        cleanTextTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('cleanTextResult').style.display = 'block';
+                    
+                    // Mark step 7 as completed
+                    document.getElementById('step7').classList.add('completed');
+                    document.getElementById('check7').style.display = 'block';
+                    
+                    // Activate step 8 and populate column checkboxes
+                    document.getElementById('step8').classList.add('active');
+                    populateTokenizeCheckboxes();
+                    
+                    // Scroll to step 8
+                    setTimeout(() => {
+                        document.getElementById('step8').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Error cleaning text: ' + error.message);
+            } finally {
+                cleanTextBtn.disabled = false;
+                cleanTextBtn.textContent = 'Clean Selected Columns';
+            }
+        });
+
+        // Populate column checkboxes for tokenization
+        function populateTokenizeCheckboxes() {
+            const container = document.getElementById('tokenizeCheckboxes');
+            container.innerHTML = availableColumns.map((col, index) => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="tokenize_column" value="${col}" id="token_col_${index}">
+                    <span>${col}</span>
+                </label>
+            `).join('');
+        }
+
+        // Tokenize button click
+        tokenizeBtn.addEventListener('click', async () => {
+            const selectedColumns = Array.from(document.querySelectorAll('input[name="tokenize_column"]:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedColumns.length === 0) {
+                alert('Please select at least one column to tokenize');
+                return;
+            }
+
+            tokenizeBtn.disabled = true;
+            tokenizeBtn.textContent = 'Tokenizing...';
+
+            try {
+                const response = await fetch('/tokenize', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        columns: selectedColumns
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('tokenizeMessage').textContent = data.message;
+                    
+                    const tokenizeTable = document.getElementById('tokenizeTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers with highlighting for processed columns
+                        data.columns.forEach(col => {
+                            const isProcessed = data.processed_columns.includes(col);
+                            const style = isProcessed ? 'background: #28a745;' : '';
+                            tableHTML += `<th style="${style}">${col}${isProcessed ? ' ✓' : ''}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                let value = row[col];
+                                // Handle arrays (tokenized text)
+                                if (Array.isArray(value)) {
+                                    value = '[' + value.join(', ') + ']';
+                                } else if (value === null || value === undefined) {
+                                    value = 'NaN';
+                                }
+                                const isProcessed = data.processed_columns.includes(col);
+                                const style = isProcessed ? 'font-weight: 600; color: #28a745;' : '';
+                                tableHTML += `<td style="${style}">${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        tokenizeTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('tokenizeResult').style.display = 'block';
+                    
+                    // Mark step 8 as completed
+                    document.getElementById('step8').classList.add('completed');
+                    document.getElementById('check8').style.display = 'block';
+                    
+                    // Activate step 9 and populate column checkboxes
+                    document.getElementById('step9').classList.add('active');
+                    populateStopwordsCheckboxes();
+                    
+                    // Scroll to step 9
+                    setTimeout(() => {
+                        document.getElementById('step9').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Error tokenizing: ' + error.message);
+            } finally {
+                tokenizeBtn.disabled = false;
+                tokenizeBtn.textContent = 'Tokenize Selected Columns';
+            }
+        });
+
+        // Populate column checkboxes for stop word removal
+        function populateStopwordsCheckboxes() {
+            const container = document.getElementById('stopwordsCheckboxes');
+            container.innerHTML = availableColumns.map((col, index) => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="stopwords_column" value="${col}" id="stop_col_${index}">
+                    <span>${col}</span>
+                </label>
+            `).join('');
+        }
+
+        // Stop words removal button click
+        stopwordsBtn.addEventListener('click', async () => {
+            const selectedColumns = Array.from(document.querySelectorAll('input[name="stopwords_column"]:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedColumns.length === 0) {
+                alert('Please select at least one column to process');
+                return;
+            }
+
+            stopwordsBtn.disabled = true;
+            stopwordsBtn.textContent = 'Removing Stop Words...';
+
+            try {
+                const response = await fetch('/remove_stopwords', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        columns: selectedColumns
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('stopwordsMessage').textContent = data.message;
+                    
+                    const stopwordsTable = document.getElementById('stopwordsTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers with highlighting for processed columns
+                        data.columns.forEach(col => {
+                            const isProcessed = data.processed_columns.includes(col);
+                            const style = isProcessed ? 'background: #28a745;' : '';
+                            tableHTML += `<th style="${style}">${col}${isProcessed ? ' ✓' : ''}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                let value = row[col];
+                                // Handle arrays (tokenized text)
+                                if (Array.isArray(value)) {
+                                    value = '[' + value.join(', ') + ']';
+                                } else if (value === null || value === undefined) {
+                                    value = 'NaN';
+                                }
+                                const isProcessed = data.processed_columns.includes(col);
+                                const style = isProcessed ? 'font-weight: 600; color: #28a745;' : '';
+                                tableHTML += `<td style="${style}">${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        stopwordsTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('stopwordsResult').style.display = 'block';
+                    
+                    // Mark step 9 as completed
+                    document.getElementById('step9').classList.add('completed');
+                    document.getElementById('check9').style.display = 'block';
+                    
+                    // Activate step 10 and populate column checkboxes
+                    document.getElementById('step10').classList.add('active');
+                    populateStemmingCheckboxes();
+                    
+                    // Scroll to step 10
+                    setTimeout(() => {
+                        document.getElementById('step10').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Error removing stop words: ' + error.message);
+            } finally {
+                stopwordsBtn.disabled = false;
+                stopwordsBtn.textContent = 'Remove Stop Words';
+            }
+        });
+
+        // Populate column checkboxes for stemming
+        function populateStemmingCheckboxes() {
+            const container = document.getElementById('stemmingCheckboxes');
+            container.innerHTML = availableColumns.map((col, index) => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="stemming_column" value="${col}" id="stem_col_${index}">
+                    <span>${col}</span>
+                </label>
+            `).join('');
+        }
+
+        // Stemming button click
+        stemmingBtn.addEventListener('click', async () => {
+            const selectedColumns = Array.from(document.querySelectorAll('input[name="stemming_column"]:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedColumns.length === 0) {
+                alert('Please select at least one column to stem');
+                return;
+            }
+
+            stemmingBtn.disabled = true;
+            stemmingBtn.textContent = 'Applying Stemming...';
+
+            try {
+                const response = await fetch('/stemming', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        columns: selectedColumns
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('stemmingMessage').textContent = data.message;
+                    
+                    const stemmingTable = document.getElementById('stemmingTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers with highlighting for processed columns
+                        data.columns.forEach(col => {
+                            const isProcessed = data.processed_columns.includes(col);
+                            const style = isProcessed ? 'background: #28a745;' : '';
+                            tableHTML += `<th style="${style}">${col}${isProcessed ? ' ✓' : ''}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                let value = row[col];
+                                // Handle arrays (tokenized text)
+                                if (Array.isArray(value)) {
+                                    value = '[' + value.join(', ') + ']';
+                                } else if (value === null || value === undefined) {
+                                    value = 'NaN';
+                                }
+                                const isProcessed = data.processed_columns.includes(col);
+                                const style = isProcessed ? 'font-weight: 600; color: #28a745;' : '';
+                                tableHTML += `<td style="${style}">${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        stemmingTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('stemmingResult').style.display = 'block';
+                    
+                    // Mark step 10 as completed
+                    document.getElementById('step10').classList.add('completed');
+                    document.getElementById('check10').style.display = 'block';
+                    
+                    // Activate step 11 and populate column checkboxes
+                    document.getElementById('step11').classList.add('active');
+                    populateLemmatizationCheckboxes();
+                    
+                    // Scroll to step 11
+                    setTimeout(() => {
+                        document.getElementById('step11').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Error applying stemming: ' + error.message);
+            } finally {
+                stemmingBtn.disabled = false;
+                stemmingBtn.textContent = 'Apply Stemming';
+            }
+        });
+
+        // Populate column checkboxes for lemmatization
+        function populateLemmatizationCheckboxes() {
+            const container = document.getElementById('lemmatizationCheckboxes');
+            container.innerHTML = availableColumns.map((col, index) => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="lemmatization_column" value="${col}" id="lemma_col_${index}">
+                    <span>${col}</span>
+                </label>
+            `).join('');
+        }
+
+        // Lemmatization button click
+        lemmatizationBtn.addEventListener('click', async () => {
+            const selectedColumns = Array.from(document.querySelectorAll('input[name="lemmatization_column"]:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedColumns.length === 0) {
+                alert('Please select at least one column to lemmatize');
+                return;
+            }
+
+            lemmatizationBtn.disabled = true;
+            lemmatizationBtn.textContent = 'Applying Lemmatization...';
+
+            try {
+                const response = await fetch('/lemmatization', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        columns: selectedColumns
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('lemmatizationMessage').textContent = data.message;
+                    
+                    const lemmatizationTable = document.getElementById('lemmatizationTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers with highlighting for processed columns
+                        data.columns.forEach(col => {
+                            const isProcessed = data.processed_columns.includes(col);
+                            const style = isProcessed ? 'background: #28a745;' : '';
+                            tableHTML += `<th style="${style}">${col}${isProcessed ? ' ✓' : ''}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                let value = row[col];
+                                // Handle arrays (tokenized text)
+                                if (Array.isArray(value)) {
+                                    value = '[' + value.join(', ') + ']';
+                                } else if (value === null || value === undefined) {
+                                    value = 'NaN';
+                                }
+                                const isProcessed = data.processed_columns.includes(col);
+                                const style = isProcessed ? 'font-weight: 600; color: #28a745;' : '';
+                                tableHTML += `<td style="${style}">${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        lemmatizationTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('lemmatizationResult').style.display = 'block';
+                    
+                    // Mark step 11 as completed
+                    document.getElementById('step11').classList.add('completed');
+                    document.getElementById('check11').style.display = 'block';
+                    
+                    // Activate step 12 and populate column checkboxes
+                    document.getElementById('step12').classList.add('active');
+                    populateNegationCheckboxes();
+                    
+                    // Scroll to step 12
+                    setTimeout(() => {
+                        document.getElementById('step12').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }, 300);
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Error applying lemmatization: ' + error.message);
+            } finally {
+                lemmatizationBtn.disabled = false;
+                lemmatizationBtn.textContent = 'Apply Lemmatization';
+            }
+        });
+
+        // Populate column checkboxes for negation handling
+        function populateNegationCheckboxes() {
+            const container = document.getElementById('negationCheckboxes');
+            container.innerHTML = availableColumns.map((col, index) => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="negation_column" value="${col}" id="neg_col_${index}">
+                    <span>${col}</span>
+                </label>
+            `).join('');
+        }
+
+        // Negation handling button click
+        negationBtn.addEventListener('click', async () => {
+            const selectedColumns = Array.from(document.querySelectorAll('input[name="negation_column"]:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedColumns.length === 0) {
+                alert('Please select at least one column to process');
+                return;
+            }
+
+            negationBtn.disabled = true;
+            negationBtn.textContent = 'Handling Negation...';
+
+            try {
+                const response = await fetch('/handle_negation', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        columns: selectedColumns
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('negationMessage').textContent = data.message;
+                    
+                    const negationTable = document.getElementById('negationTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers with highlighting for processed columns
+                        data.columns.forEach(col => {
+                            const isProcessed = data.processed_columns.includes(col);
+                            const style = isProcessed ? 'background: #28a745;' : '';
+                            tableHTML += `<th style="${style}">${col}${isProcessed ? ' ✓' : ''}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                let value = row[col];
+                                // Handle arrays (tokenized text)
+                                if (Array.isArray(value)) {
+                                    value = '[' + value.join(', ') + ']';
+                                } else if (value === null || value === undefined) {
+                                    value = 'NaN';
+                                }
+                                const isProcessed = data.processed_columns.includes(col);
+                                const style = isProcessed ? 'font-weight: 600; color: #28a745;' : '';
+                                tableHTML += `<td style="${style}">${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        negationTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('negationResult').style.display = 'block';
+                    
+                    // Mark step 12 as completed
+                    document.getElementById('step12').classList.add('completed');
+                    document.getElementById('check12').style.display = 'block';
+                    
+                    // Enable step 13
+                    document.getElementById('step13').style.opacity = '1';
+                    document.getElementById('step13').style.pointerEvents = 'auto';
+                    populateRepeatedCharsCheckboxes();
+                    
+                    // Scroll to step 13
+                    setTimeout(() => {
+                        document.getElementById('step13').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 300);
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Error handling negation: ' + error.message);
+            } finally {
+                negationBtn.disabled = false;
+                negationBtn.textContent = 'Handle Negation';
+            }
+        });
+
+        // Populate column checkboxes for repeated characters removal
+        function populateRepeatedCharsCheckboxes() {
+            const container = document.getElementById('repeatedCharsCheckboxes');
+            container.innerHTML = availableColumns.map((col, index) => `
+                <label class="checkbox-label">
+                    <input type="checkbox" name="repeated_chars_column" value="${col}" id="rc_col_${index}">
+                    <span>${col}</span>
+                </label>
+            `).join('');
+        }
+
+        // Repeated characters removal button click
+        repeatedCharsBtn.addEventListener('click', async () => {
+            const selectedColumns = Array.from(document.querySelectorAll('input[name="repeated_chars_column"]:checked'))
+                .map(cb => cb.value);
+            
+            if (selectedColumns.length === 0) {
+                alert('Please select at least one column to process');
+                return;
+            }
+
+            const maxRepeats = parseInt(document.getElementById('maxRepeats').value);
+
+            repeatedCharsBtn.disabled = true;
+            repeatedCharsBtn.textContent = 'Removing Repeated Characters...';
+
+            try {
+                const response = await fetch('/remove_repeated_chars', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        columns: selectedColumns,
+                        max_repeats: maxRepeats
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('repeatedCharsMessage').textContent = data.message;
+                    
+                    const repeatedCharsTable = document.getElementById('repeatedCharsTable');
+                    let tableHTML = '';
+                    
+                    if (data.data.length > 0) {
+                        tableHTML = '<table><thead><tr>';
+                        
+                        // Add headers with highlighting for processed columns
+                        data.columns.forEach(col => {
+                            const isProcessed = data.processed_columns.includes(col);
+                            const style = isProcessed ? 'background: #28a745;' : '';
+                            tableHTML += `<th style="${style}">${col}${isProcessed ? ' ✓' : ''}</th>`;
+                        });
+                        tableHTML += '</tr></thead><tbody>';
+                        
+                        // Add data rows
+                        data.data.forEach(row => {
+                            tableHTML += '<tr>';
+                            data.columns.forEach(col => {
+                                let value = row[col];
+                                // Handle arrays (tokenized text)
+                                if (Array.isArray(value)) {
+                                    value = '[' + value.join(', ') + ']';
+                                } else if (value === null || value === undefined) {
+                                    value = 'NaN';
+                                }
+                                const isProcessed = data.processed_columns.includes(col);
+                                const style = isProcessed ? 'font-weight: 600; color: #28a745;' : '';
+                                tableHTML += `<td style="${style}">${value}</td>`;
+                            });
+                            tableHTML += '</tr>';
+                        });
+                        
+                        tableHTML += '</tbody></table>';
+                        repeatedCharsTable.innerHTML = tableHTML;
+                    }
+                    
+                    document.getElementById('repeatedCharsResult').style.display = 'block';
+                    
+                    // Mark step 13 as completed
+                    document.getElementById('step13').classList.add('completed');
+                    document.getElementById('check13').style.display = 'block';
+                } else {
+                    alert(data.error);
+                }
+            } catch (error) {
+                alert('Error removing repeated characters: ' + error.message);
+            } finally {
+                repeatedCharsBtn.disabled = false;
+                repeatedCharsBtn.textContent = 'Remove Repeated Characters';
+            }
+        });
+    </script>
+</body>
+</html>
